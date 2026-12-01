@@ -19,7 +19,7 @@ class Solver {
         this.day = typeof day === 'string' ? parseInt(day) : day;
         this.part = typeof part === 'string' ? parseInt(part) : part;
         if (input == undefined) {
-            this.input = fs.openSync(`input${day}`, 'r');
+            this.input = fs.openSync(`input/input${day}`, 'r');
         } else {
             this.input = input;
         }

@@ -10,7 +10,8 @@
     "test": "vitest"
   },
   "dependencies": {
-    "argparse": "^3.0.4"
+    "argparse": "^3.0.4",
+    "heap-js": "^4.0.0"
   },
   "devDependencies": {
     "vitest": "^5.1.1"
