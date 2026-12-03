@@ -1,4 +1,4 @@
-export class Solution {
+export class Solution {    
     /**
      * 
      * @param {Buffer} input 
