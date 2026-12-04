@@ -24,8 +24,21 @@ describe("part1", () =>  it.each`
   ))
 
 
-test('part 2', () => {
-    const solution = new Solution3();
-    const input = "aaa";
-    expect(solution.solvePart2(Buffer.from(input))).toBe("")
-})
+describe("part2", () =>  it.each`
+    input           | expected
+    ${"#...#\n.....\n.....\n.....\n#...#"}                                | ${"1"}    
+    ${".#...\n....#\n.....\n#....\n...#."}                                | ${"1"}
+    ${"..#..\n.....\n#...#\n.....\n..#.."}                                | ${"1"}
+    ${"....#..\n.......\n#......\n.......\n......#\n.......\n..#...."}    | ${"1"}
+    ${"#..#..#\n.......\n.......\n#..#..#\n.......\n.......\n#..#..#"}    | ${"6"}
+    ${"..#....\n....#..\n.#....#\n...#...\n#....#.\n..#....\n....#.."}    | ${"6"}
+    ${"#.###\n .##.#\n ##.##\n .#.#.\n .##.#"}                            | ${"5"}
+    ${"#######\n#######\n#######\n#######\n#######\n#######\n#######"}    | ${"196"}    
+  `(
+    "part 2 for $input is $expected",
+    ({ input, expected }) => {
+      const solution = new Solution3();
+      expect(solution.solvePart2(Buffer.from(input))).toBe(expected)
+    }
+  ))
+

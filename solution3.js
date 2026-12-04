@@ -1,5 +1,6 @@
 import {Solution} from './solution.js';
 import { Matrix } from 'ml-matrix';
+import { Map, Set } from 'immutable';
 
 const Types = Object.freeze({
     TREE:   1,
@@ -41,7 +42,7 @@ export class Solution3 extends Solution {
         const map = this.readMap(input);
         let count = 0;
         map.entries().forEach((item) => {
-            const [row, column, value] = item; 
+            const [column, row, value] = item; 
             for(let size = 1; size < map.columns - column; size++) {
                 const corners = [
                     [row, column],
@@ -49,15 +50,8 @@ export class Solution3 extends Solution {
                     [row + size, column],
                     [row + size, column + size]
                 ];
-                const isTreeSquare = corners.reduce((acc, point) => {
-                   const [row, column] = point;
-                   if (row >= map.rows || column >= map.columns) {
-                    return false;
-                   }
-                   return acc && map.get(row, column) == Types.TREE     
-                }, true);
-                // console.log(`(${row}, ${column}) size: ${size}  => ${isTreeSquare}`)
-                if (isTreeSquare) {
+                // console.log(`(${row}, ${column}) size: ${size}  => ${this.checkForSquare(map, corners)}`)
+                if (this.checkForSquare(map, corners)) {
                     count++;
                 }
             }
@@ -65,6 +59,16 @@ export class Solution3 extends Solution {
         return count.toString();
     }
     
+    checkForSquare(map, corners) {
+        return corners.reduce((acc, point) => {
+            const [row, column] = point;
+            if (row < 0 || row >= map.rows || column < 0 || column >= map.columns) {
+                return false;
+            }
+            return acc && map.get(row, column) == Types.TREE;
+        }, true);
+    }
+
     /**
      * 
      * @param {Buffer} input 
@@ -73,6 +77,43 @@ export class Solution3 extends Solution {
      */
 
     solvePart2(input, data={}) {        
+        const map = this.readMap(input);
+        let count = 0;
+        map.entries().forEach((item) => {
+            const [column, row, value] = item; 
+            // console.log(`Checking [${column}, ${row}]`)
+            for(let size = 1; size < map.columns; size++) {
+                let options = new Set();
+                for (let d = 1; d <= size / 2; d ++) {
+                    options = options.add(Map({dx: d, dy: size - d}));
+                    options = options.add(Map({dx: size - d, dy: d}));                    
+                }
+                let isTreeSquare = this.checkForSquare(map, [
+                    [row, column],
+                    [row, column + size],
+                    [row + size, column],
+                    [row + size, column + size]
+                ]);
+                if (isTreeSquare) {
+                    count++;
+                }
+                options.forEach(option => {
+                    const dx = option.get("dx")
+                    const dy = option.get("dy")
+                    const corners = [
+                        [row, column],
+                        [row + dy, column + dx],
+                        [row + dx, column - dy],
+                        [row + dy + dx, column + dx - dy]
+                    ];
+                    if (this.checkForSquare(map, corners)) {
+                        count++;
+                    }
+                })
+            }
+        })
+        return count.toString();
+        
         return "";
     }
 }

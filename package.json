@@ -12,6 +12,7 @@
   "dependencies": {
     "argparse": "^3.0.4",
     "heap-js": "^4.0.0",
+    "immutable": "^5.2.1",
     "ml-matrix": "^6.15.1"
   },
   "devDependencies": {
