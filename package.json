@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "argparse": "^3.0.4",
+    "graph-data-structure": "^4.5.0",
     "heap-js": "^4.0.0",
     "immutable": "^5.2.1",
+    "js-combinatorics": "^2.1.4",
     "ml-matrix": "^6.15.1"
   },
   "devDependencies": {
