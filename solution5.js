@@ -1,4 +1,5 @@
 import {Solution} from './solution.js';
+import TinyQueue from 'tinyqueue'
 
 
 class Button {
@@ -84,22 +85,14 @@ class FancyMicrowave {
 export class Solution5 extends Solution {
 
     
-   /**
-     * 
-     * @param {Buffer} input 
-     * @param {Object} data 
-     * @returns string
-     */
-
-    solvePart1(input, data={}) {        
-
+    parseButtons(input) {
         const buttons = [];
         input.toString('utf8').split("\n").forEach((line) => {
             if (!line.trim()) {
                 return;
             }
             [...line.matchAll(/\[([*\/]?\d|oct|bksp|\d->\d)\]/g)].forEach(m => {
-                let groups = /(?<a1>\d)(?<arrow>->)(?<b1>\d)|(?<op>[*\/]?)(?<a>\d)|(?<oct>oct)|(?<bksp>bksp)/.exec(m[1]).groups
+                let groups = /(?<a1>\d)(?<arrow>->)(?<b1>\d)|(?<op>[*\/]?)(?<a>\d)|(?<oct>oct)|(?<bksp>bksp)/.exec(m[1]).groups;
                 if (groups.a != undefined) {
                     buttons.push(new Button(groups.op || 'set', groups.a));
                 } else if (groups.oct) {
@@ -108,11 +101,24 @@ export class Solution5 extends Solution {
                     buttons.push(new Button("bksp"));
                 } else if (groups.arrow) {
                     buttons.push(new Button("->", groups.a1, groups.b1));
-                }                
-            })
-            
+                }
+            });
+
 
         });
+        return buttons;
+    }
+
+       /**
+     * 
+     * @param {Buffer} input 
+     * @param {Object} data 
+     * @returns string
+     */
+
+    solvePart1(input, data={}) {        
+
+        const buttons = this.parseButtons(input);
         const options = buttons
           .filter(b => !b.isNoop(0))
           .map(b => [b, [], 0])        
@@ -124,7 +130,7 @@ export class Solution5 extends Solution {
             let microwave = new FancyMicrowave(display);
             microwave.pushButton(button);
             numbers.add(microwave.display);
-            console.log(`${pressed.map(b => b.toString()).join(" ")} ${button.toString()} => ${microwave.display}`)
+            // console.log(`${pressed.map(b => b.toString()).join(" ")} ${button.toString()} => ${microwave.display}`)
             if (pressed.length < 2) {
                 buttons.forEach(b => {
                     if (!b.isNoop(microwave.display)) {
@@ -138,14 +144,53 @@ export class Solution5 extends Solution {
         return res.toString();
     }
 
+    
    /**
      * 
      * @param {Buffer} input 
      * @param {Object} data 
      * @returns string
      */
-    solvePart2(input, data={}) {        
-        return "";
+    solvePart2(input, data={}) {
+        const buttons = this.parseButtons(input);
+        const numbers = new Set();
+        numbers.add(0);
+        
+        const options = new TinyQueue([], (a, b) => {
+            const [button1, display1] = a;
+            const [button2, display2] = b;
+            return display1 - display2;
+        })
+        buttons.filter(b => !b.isNoop(0)).forEach(b => {
+            options.push([b, 0]);
+        })
+                
+        let c = 0;  
+        while (options.length > 0) {
+            const [button, display] = options.pop();
+            let microwave = new FancyMicrowave(display);
+            microwave.pushButton(button);
+            if (microwave.display > 9999) {
+                continue;
+            }
+            if (!numbers.has(microwave.display)) {
+                numbers.add(microwave.display);            
+                buttons.forEach(b => {
+                    if (!b.isNoop(microwave.display)) {
+                        options.push([b, microwave.display])
+                    }
+                })
+            }            
+            if (c % 50 == 0) {
+                console.log(`${c} => ${options.length} ${options.peek()}`);
+            }
+            c++;
+            
+        }        
+        let res = 0;
+        numbers.forEach(n => res+=n);
+        return res.toString();
+        
     }
 }
 

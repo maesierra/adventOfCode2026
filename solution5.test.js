@@ -10,6 +10,6 @@ test('part 1', () => {
 
 test('part 2', () => {
     const solution = new Solution5();
-    const input = "aaa";
-    expect(solution.solvePart2(Buffer.from(input))).toBe("")
+    const input = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+    expect(solution.solvePart2(Buffer.from(input))).toBe("35332647")
 })
