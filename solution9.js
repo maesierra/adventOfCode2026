@@ -1,10 +1,9 @@
 import {Solution} from './solution.js';
+import { Grid } from './utils.js';
 
 class Trace {
     constructor(type) {
         this.type = type;
-        this.row = undefined;
-        this.col = undefined;
     }
 
     canConnect(direction) {
@@ -21,7 +20,7 @@ class Trace {
         return false;
     }
 
-    printingTime() {
+    printingTime(row, col) {
         let base = 0;
         switch (this.type) {
             case '|': base = 2; break;
@@ -32,7 +31,7 @@ class Trace {
             case 'J': base = 13; break;
             default: return BigInt(0);
         }
-        return BigInt(base * (1 + this.row + (1000 * this.col)))
+        return BigInt(base * (1 + row + (1000 * col)))
     }
 }
 
@@ -49,51 +48,30 @@ class Obstruction {
 const isDamaged = (item) => {
     return item instanceof Trace && item.type == '.';
 }
-class Neighbours {
-    constructor() {
-        this.left = 'blocked';
-        this.right = 'blocked';
-        this.top = 'blocked';
-        this.bottom = 'blocked';
-        this.connected = 0;
-        this.blocked = 4;
-    }
-    
-    set(direction, trace) {
-        if (trace.canConnect(direction)) {
-            this[direction] = 'connected';
-            this.connected++;
-            this.blocked--;
-        } else if (isDamaged(trace)) {
-            this[direction] = 'damaged';
-            this.blocked--;
-        }        
-    }
-
-}
 
 /**
  * 
  * @param {Trace|Obstruction[][]} board 
  */
 const printBoard = (board, mode='corners') => {
-        board.forEach(row => {
+        board.grid.forEach(row => {
             console.log(row.map(item => {
-                if (item instanceof Obstruction) {
+                const trace = item.value;
+                if (trace instanceof Obstruction) {
                     return '#';
                 }
                 if (mode != 'corners') {
-                    return item.type;
+                    return trace.type;
                 }
                 // ─ │ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼ 
-                switch (item.type) {
+                switch (trace.type) {
                     case 'F': return '┌';
                     case 'J': return '┘';
                     case '7': return '┐';
                     case 'L': return '└';
                     case '-': return '─';
                     case '|': return '│';
-                    default: return item.type;
+                    default: return trace.type;
                 }
             }).join(""))
         })
@@ -109,21 +87,14 @@ export class Solution9 extends Solution {
      * @returns string
      */
     solvePart1(input, data={}) {        
-        const board = [];
-        input.toString('utf8').split("\n").forEach((line) => {
-            if (!line.trim()) {
-                return;
-            }
-            board.push(Array.from(line).map(c => {
+        const board = new Grid();
+        board.fromBuffer(input, c => {
                 if (c ==  '#') {
                     return new Obstruction();
                 } else {
                     return new Trace(c);
                 }
-            }));
-        });
-        const nCols =  board[0].length;
-        const nRows = board.length;
+            });
         const rightToBottom = (item) => {
             item.type = 'F';
         }
@@ -142,109 +113,77 @@ export class Solution9 extends Solution {
         const horizontal = (item) => {
             item.type = '-';
         }        
-        //First past to set row / col and corners
-        board.forEach((items, row) => {
-                items.forEach((item, col)  => {
-                    if (item instanceof Obstruction) {
-                        return;
-                    }
-                    item.row = row;
-                    item.col = col;
-                    if (row == 0) {
-                        if (col == 0) {
-                            rightToBottom(item);
-                        } 
-                        if (col == nCols - 1) {
-                            leftToBottom(item);
-                        }                        
-                    } else if (row == nRows - 1) {
-                        if (col == 0) {
-                            topToRight(item);
-                        } if (col == nCols - 1) {
-                            topToLeft(item);
-                        }                        
-                    } 
-                });
-        });
+
+        //Set up the corners
+        rightToBottom(board.topLeft().value);
+        leftToBottom(board.topRight().value);
+        topToRight(board.bottomLeft().value);
+        topToLeft(board.bottomRight().value);
+        
+
         let changed = 0;
         let iteration = 0;
         do {
-            // console.log(`${iteration}: -----`)
-            // printBoard(board, 'corners')            
+            console.log(`${iteration}: -----`)
+            printBoard(board, 'original')            
             changed = 0;
-            board.forEach((items, row) => {
-                items.forEach((item, col)  => {
-                    if (!isDamaged(item)) {
-                        return;
-                    }
-                    let neighbours = new Neighbours();
-                    if (col != 0) {
-                        neighbours.set("left", board[row][col - 1]);                    
-                    }
-                    if (col != nCols - 1) {
-                        neighbours.set("right", board[row][col + 1]);
-                    }
-                    if (row != 0) {
-                        neighbours.set("top", board[row - 1][col]);
-                    }
-                    if (row != nRows - 1) {
-                        neighbours.set("bottom", board[row + 1][col]);
-                    }
-                    if (neighbours.blocked == 2 && neighbours.connected <= 1) {
-                            ["left", "right", "top", "bottom"].forEach(direction => {
-                                if (neighbours[direction] == "damaged") {
-                                    neighbours[direction] = "connected";
-                                    neighbours.connected++;
-                                }
-                            })                        
-                    }
-                    const connected =  ["left", "right", "top", "bottom"].filter(direction => neighbours[direction] == 'connected');
-                    if (connected.length == 2) {
-                        const [from, to] = connected;
-                        if (from == "left") {
-                            if (to == "top")  {
-                                topToLeft(item);
-                            } else if (to == "bottom") {
-                                leftToBottom(item);
-                            } else {
-                                horizontal(item);
-                            }
-                        } else if (from == "right") {
-                            if (to == "top")  {
-                                topToRight(item);
-                            } else if (to == "bottom") {
-                                rightToBottom(item);
-                            } else {
-                                horizontal(item);
-                            }
-                        } else if (from == "top") {
-                            if (to == "left")  {
-                                topToLeft(item);
-                            } else if (to == "right") {
-                                topToRight(item);
-                            } else {
-                                vertical(item);
-                            }
-                        } else if (from == "bottom") {
-                            if (to == "left")  {
-                                leftToBottom(item);
-                            } else if (to == "right") {
-                                rightToBottom(item);
-                            } else {
-                                vertical(item);
-                            }
+            board.traverse((item)  => {
+                if (!isDamaged(item.value)) {
+                    return;
+                }
+                const trace = item.value;
+                let connected = item.neighbours.filter((i, direction) => i.value.canConnect(direction));
+                let blocked = item.neighbours.filter((i, direction) => !isDamaged(i.value) && !i.value.canConnect(direction)).available();
+                blocked.push(...item.neighbours.unAvailable());
+                let damaged = item.neighbours.filter((i, direction) => isDamaged(i.value));
+                if (blocked.length == 2 && connected.size() <= 1) {
+                    damaged.available().forEach((direction) => {
+                        connected[direction] = damaged[direction];
+                    })                        
+                }
+                if (connected.size() == 2) {
+                    const [from, to] = connected.available();
+                    if (from == "left") {
+                        if (to == "top")  {
+                            topToLeft(trace);
+                        } else if (to == "bottom") {
+                            leftToBottom(trace);
+                        } else {
+                            horizontal(trace);
                         }
-                        changed++;
-                    }                    
+                    } else if (from == "right") {
+                        if (to == "top")  {
+                            topToRight(trace);
+                        } else if (to == "bottom") {
+                            rightToBottom(trace);
+                        } else {
+                            horizontal(trace);
+                        }
+                    } else if (from == "top") {
+                        if (to == "left")  {
+                            topToLeft(trace);
+                        } else if (to == "right") {
+                            topToRight(trace);
+                        } else {
+                            vertical(trace);
+                        }
+                    } else if (from == "bottom") {
+                        if (to == "left")  {
+                            leftToBottom(trace);
+                        } else if (to == "right") {
+                            rightToBottom(trace);
+                        } else {
+                            vertical(trace);
+                        }
+                    }
+                    changed++;
+                }                    
                 })
-            });
             iteration++;
         } while (changed != 0);    
         let printingTime = BigInt(0);
-        board.forEach(row => {
-            row.forEach((item) => {
-                printingTime += item.printingTime();
-            })
+        board.traverse((item) => {
+            printingTime += item.value.printingTime(item.row, item.col);
         })
         return printingTime.toString();
     }
