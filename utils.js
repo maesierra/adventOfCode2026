@@ -56,6 +56,17 @@ export class Neighbours {
         }
         return undefined;
     }
+    static directions() {
+        return ["left", "right", "top", "bottom"];
+    }
+    static oposite(direction) {
+        switch(direction) {
+            case "left": return "right";
+            case "right": return "left";
+            case "top": return "bottom";
+            case "bottom": return "top";
+        }
+    }
 }
 
 export class GridItem {
@@ -64,9 +75,12 @@ export class GridItem {
         this.row = row;
         this.col = col;
         this.neighbours = new Neighbours();
+        this.grid = undefined;
     }
     map(callback) {
-        return new GridItem(callback(this.value, this.row, this.col), this.row, this.col);
+        const other = new GridItem(callback(this.value, this.row, this.col), this.row, this.col);
+        other.grid = this.grid;
+        return other;
     }
     samePos(other) {
         return this.row == other.row && this.col == other.col;
@@ -78,6 +92,38 @@ export class GridItem {
     directionTo(other) {
         return this.neighbours.directionOf(other);
     }
+
+    key() {
+        return GridPosition.toString(this);        
+    }    
+
+    isBorder() {
+         return (
+            this.isTopBorder() || 
+            this.isLeftBorder() ||  
+            this.isBottomBorder()  || 
+            this.isRightBorder());
+
+    }
+
+    isRightBorder() {
+        return this.col == this.grid.nCols - 1;
+    }
+
+    isBottomBorder() {
+        return this.row == this.grid.nRows - 1;
+    }
+
+    isLeftBorder() {
+        return this.col == 0;
+    }
+
+    isTopBorder() {
+        return this.row == 0;
+    }
+    position() {
+        return [this.row, this.col];
+    }
 }
 
 export class Grid {
@@ -87,16 +133,20 @@ export class Grid {
         this.nRows = 0;
         this.nCols = 0;
     }
-
-    fromArray(array, itemBuilder) {
+    fromArray(array, itemBuilder = undefined)  {
+        if (itemBuilder == undefined) {
+            itemBuilder = (c) => c;
+        }
         let row = 0;        
         array.forEach((line) => {            
-            if (!line.trim()) {
+            if (line instanceof String && !line.trim()) {
                 return;
             }
             const rowItems = []
-            Array.from(line).forEach((c, col) => {
+            const items = line instanceof String ? Array.from(line) : line;
+            items.forEach((c, col) => {
                 const item = new GridItem(itemBuilder(c), row, col);
+                item.grid = this;
                 if (row != 0) {
                     const top = this.grid[row - 1][col];
                     if (top) {
@@ -115,9 +165,17 @@ export class Grid {
             })
             this.grid.push(rowItems);
             row++;
-        });
-        this.nRows = this.grid.length;
+        });        
         this.nCols = this.grid[0].length;
+        this.nRows = this.grid.length;
+    }
+
+    clone(mapFunction = null) {
+        let grid = new Grid();
+        grid.fromArray(this.grid, i => {
+            return mapFunction ? mapFunction(i.value) : i.value
+        });
+        return grid;
     }
 
     fromBuffer(buffer,  itemBuilder) {        
@@ -138,10 +196,22 @@ export class Grid {
         });
     }
 
-    print(callback) {
+    print(callback = null)  {
+        if (!callback) {
+            callback = (i) => i.value;
+        }
         this.grid.forEach((rowItems) => {
                 console.log(rowItems.map((item)  => callback(item)).join(""));
         });
+    }
+
+    toString(callback = null)  {
+        if (!callback) {
+            callback = (i) => i.value;
+        }
+        return this.grid.map((rowItems) => {
+                return rowItems.map((item)  => callback(item)).join("");
+        }).join("\n");
     }
 
     isTop(row, col) {
@@ -168,5 +238,23 @@ export class Grid {
     }
     bottomRight() {
         return this.grid[this.nRows - 1][this.nCols - 1];
+    }
+}
+
+export class GridPosition {
+    constructor(row, col) {
+        this.row = row;
+        this.col = col;
+    }
+    static toString(item) {
+        let row;
+        let col;
+        if (item instanceof Array) {
+            [row, col] = item;
+        } else if (item instanceof Object) {
+            row = item.row;
+            col = item.col;
+        } 
+        return `${row},${col}`;
     }
 }

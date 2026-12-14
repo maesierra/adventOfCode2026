@@ -29,6 +29,22 @@ L-J`;
 
 test('part 2', () => {
     const solution = new Solution9();
-    const input = "aaa";
-    expect(solution.solvePart2(Buffer.from(input))).toBe("")
+    let input = `..........
+.|.F..|...
+..|....-..
+...L.F-..J
+L...#...-.
+.....-...|
+..7#L..|..
+|.........
+..||..-.-.
+..........`
+    expect(solution.solvePart2(Buffer.from(input))).toBe("2663193")
+    input = `F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ`;
+    expect(solution.solvePart2(Buffer.from(input))).toBe("662985")
 })
