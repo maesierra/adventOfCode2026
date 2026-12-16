@@ -13,9 +13,3 @@ F is at 9960,13817
 D is between E and B`;
     expect(solution.solvePart1(Buffer.from(input))).toBe("10185,13797")
 })
-
-test('part 2', () => {
-    const solution = new Solution7();
-    const input = "aaa";
-    expect(solution.solvePart2(Buffer.from(input))).toBe("")
-})

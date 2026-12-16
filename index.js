@@ -55,7 +55,7 @@ class Solver {
      return `Day ${this.day} Part ${this.part}`;
     }
 
-    run() {
+    async run() {
         let solution;
         switch(this.day) {
             case 1: 
@@ -99,9 +99,9 @@ class Solver {
         }
         switch (this.part) {
             case 1: 
-                return solution.solvePart1(this.readInput());
+                return await solution.solvePart1(this.readInput());
             case 2: 
-                return solution.solvePart2(this.readInput());
+                return await solution.solvePart2(this.readInput());
             default:
                 throw new Error(`Invalid part ${this.part}`);
         }        
@@ -118,5 +118,5 @@ let args = parser.parse_args()
 const input = args.input !== undefined  ? fs.openSync(args.input, 'r') : undefined;
 // input.toString('utf8')
 const solver = new Solver(args.day, args.part, input);
-console.log(solver.run());
+console.log(await solver.run());
 

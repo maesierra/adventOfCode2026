@@ -139,11 +139,11 @@ export class Grid {
         }
         let row = 0;        
         array.forEach((line) => {            
-            if (line instanceof String && !line.trim()) {
+            if (typeof line == 'string' && !line.trim()) {
                 return;
             }
             const rowItems = []
-            const items = line instanceof String ? Array.from(line) : line;
+            const items = typeof line == 'string' ? Array.from(line) : line;
             items.forEach((c, col) => {
                 const item = new GridItem(itemBuilder(c), row, col);
                 item.grid = this;

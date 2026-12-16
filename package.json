@@ -15,8 +15,10 @@
     "heap-js": "^4.0.0",
     "immutable": "^5.2.1",
     "js-combinatorics": "^2.1.4",
+    "mathjs": "^15.3.0",
     "ml-matrix": "^6.15.1",
-    "tinyqueue": "^3.0.0"
+    "tinyqueue": "^3.0.0",
+    "z3-solver": "^5.5.0"
   },
   "devDependencies": {
     "vitest": "^5.1.1"
