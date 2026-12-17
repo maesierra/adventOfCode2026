@@ -1,7 +1,5 @@
-import { Graph, shortestPath } from 'graph-data-structure';
 import {Solution} from './solution.js';
-import { Grid, Neighbours } from './utils.js';
-import { forEach } from 'mathjs';
+import { Grid, GridItem, Neighbours } from './utils.js';
 
 class Trace {
     constructor(type) {
@@ -204,78 +202,146 @@ export class Solution9 extends Solution {
         return printingTime.toString();
     }
         
+    /**
+     * 
+     * @param {GridItem} item 
+     * @param {string} direction 
+     * @param {Map} changes 
+     * @returns array
+     */
+    move(item, direction, changes) {
+        let type = item.value.type;
+        const key = item.key();
+        if (changes.has(key)) {
+            type = changes.get(key)[1]
+        }
+        switch (type) {
+            case 'F': return direction == "left" ? ["bottom", item.neighbours.bottom] :  ["right", item.neighbours.right];
+            case '7': return direction == "top" ? ["left", item.neighbours.left] : ["bottom", item.neighbours.bottom];
+            case 'L': return direction == "bottom" ? ["right", item.neighbours.right] : ["top", item.neighbours.top];
+            case 'J': return direction == "right" ? ["top", item.neighbours.top] : ["left", item.neighbours.left];
+            case '-': return [direction, item.neighbours[direction]];
+            case '|': return [direction, item.neighbours[direction]];
+        }
+    }
+
+    /**
+     * 
+     * @param {GridItem} item 
+     * @param {Map} changes 
+     */
+    verifyLoop(item, type, changes) {
+        let current = item;
+        let direction = ""
+        const visited = new Set()
+        switch (type) {
+            case "F":
+            case "L":
+            case "-":
+                direction = "right"
+                break;
+            case "7":
+            case "J":            
+                direction = "left"
+                break;
+            case "|":
+                direction = "top"
+        }
+        let c = 0;
+        while (true) {
+            if (visited.has(current.key())) {
+                return false; //cycle
+            }
+            if (c == 20000) {
+                throw Error("Infinite loop")
+            }
+            c++
+            visited.add(current.key())
+            type = current.value.type;
+            const key = current.key();
+            if (changes.has(key)) {
+                type = changes.get(key)[1]
+            }
+            if (type == '.') {
+                return true;
+            }
+            const move = this.move(current, direction, changes)
+            current = move[1]
+            direction = move[0]
+        }
+    }
+
 
     /**
      * 
      * @param {Grid} board 
      * @param {Map} changes 
-     * @returns {Graph}
      */
-    createGraph(board, changes) {
-        let addItemEdges = (g, item, type=undefined) => {
-            type = !type ? item.value.type : type
-            switch (type) {
-                case 'F':
-                    g.addEdge(item.key(), item.neighbours.bottom.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.bottom.key(), { direction: "bottom" });
-                    g.addEdge(item.key(), item.neighbours.right.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.right.key(), { direction: "right" });
-                    break;
-                case '7':
-                    g.addEdge(item.key(), item.neighbours.bottom.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.bottom.key(), { direction: "bottom" });
-                    g.addEdge(item.key(), item.neighbours.left.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.left.key(), { direction: "left" });
-                    break;
-                case 'J':
-                    g.addEdge(item.key(), item.neighbours.top.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.top.key(), { direction: "top" });
-                    g.addEdge(item.key(), item.neighbours.left.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.left.key(), { direction: "left" });
-                    break;
-                case 'L':
-                    g.addEdge(item.key(), item.neighbours.top.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.top.key(), { direction: "top" });
-                    g.addEdge(item.key(), item.neighbours.right.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.right.key(), { direction: "right" });
-                    g.setEdgeProperties();
-                    break;
-                case "-":
-                    g.addEdge(item.key(), item.neighbours.left.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.left.key(), { direction: "left" });
-                    g.addEdge(item.key(), item.neighbours.right.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.right.key(), { direction: "right" });
-                    break;
-                case '|':
-                    g.addEdge(item.key(), item.neighbours.top.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.top.key(), { direction: "top" });
-                    g.addEdge(item.key(), item.neighbours.bottom.key());
-                    g.setEdgeProperties(item.key(), item.neighbours.bottom.key(), { direction: "bottom" });
-                    break;
-                case '.':
-                    item.neighbours.forEach((n, direction) => {
-                        if (n && (n.value.type == "." || n.value.canConnect(direction))) {
-                            g.addEdge(item.key(), n.key());
-                            g.setEdgeProperties(item.key(), n.key(), { direction: direction });
-                        }
-                    });
-            }
-        }
+    verifyBoard(board, size, changes) {
 
-        const graph = new Graph()
-        board.traverse((item) => {
-            if (item.value instanceof Obstruction) {
-                return;
+        
+        const start = board.topLeft();
+        let current = start;
+        let direction = "right"
+        const visited = new Set()
+        do {
+            if (visited.has(current.key())) {
+                return false; //cycle
             }
-            let type = item.value.type;
-            const key = item.key();
+            visited.add(current)
+            let type = current.value.type;
+            const key = current.key();
             if (changes.has(key)) {
                 type = changes.get(key)[1]
             }
-            addItemEdges(graph, item, type);
-        })
-        return graph;
-        
+            switch (type) {
+                case 'F': 
+                    if (direction == "left") {
+                        direction = "bottom"
+                        current = current.neighbours.bottom
+                    } else {
+                        direction = "right"
+                        current = current.neighbours.right
+                    }
+                    break
+                case '7': 
+                    if (direction == "top") {
+                        direction = "left"
+                        current = current.neighbours.left
+                    } else {
+                        direction = "bottom"
+                        current = current.neighbours.bottom
+                    }
+                    break
+                case 'L': 
+                if (direction == "bottom") {
+                        direction = "right"
+                        current = current.neighbours.right
+                    } else {
+                        direction = "top"
+                        current = current.neighbours.top
+                    }
+                    break
+                case 'J': 
+                    if (direction == "right") {
+                        direction = "top"
+                        current = current.neighbours.top
+                    } else {
+                        direction = "left"
+                        current = current.neighbours.left
+                    }
+                    break
+                case '-': 
+                case '|': 
+                    current = current.neighbours[direction]
+                    break                    
+            }
+            if (!current) {
+                //No valid exit
+                return false;
+            }
+        } while (current != start)        
+        return visited.size == size;        
     }
 
     /**
@@ -285,57 +351,21 @@ export class Solution9 extends Solution {
      * @returns string
      */
     solvePart2(input, data={}) {        
-        const board = this.buildBoard(input);        
-        const start = board.topLeft();
+        const board = this.buildBoard(input);                
         let nDamaged = 0;
         const damaged = new Set();
+        let size = 0;
 
         board.traverse((item) => {            
             if (item.value instanceof Obstruction) {
                 return;
             }
+            size++;
             if (isDamaged(item.value)) {
                 nDamaged ++;
                 damaged.add(item.key());
             }             
         })
-
-        /**
-         * 
-         * @param {Graph} g 
-         */
-        const print = (g) => {
-            const m = []
-            board.grid.forEach(i => m.push(Array(board.nCols).fill('#')));
-            g.edges.forEach((nodes, key) => {
-                let c = '.';
-                if (nodes.size == 2) {
-                    const [n1, n2] = Array.from(nodes)
-                    const [direction1, direction2] = [n1, n2].map(n => g.getEdgeProperties(key, n).direction).sort()
-                    //// ─ │ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼ 
-                    if (direction1 == "bottom") {
-                        if (direction2 == "left") {
-                            c = "┐"
-                        } else if (direction2 == "right") {
-                            c = "┌"
-                        } else {
-                            c = "│"
-                        }
-                    } else if (direction1 == "left") {
-                        if (direction2 == "top") {
-                            c = "┘"
-                        } else {
-                            c = "─"
-                        }
-                    } else {
-                        c = "└"
-                    }
-                } 
-                const [row, col] = key.split(",")
-                m[row][col] = c;
-            })
-            console.log(m.map(r => r.join("")).join("\n"))
-        }
 
 
         let options = [[new Map(), damaged]]
@@ -344,45 +374,29 @@ export class Solution9 extends Solution {
             counter++;
             const [changes, currentDamaged] = options.shift();
             if (currentDamaged.size == 0) {
-                changes.forEach((change, key) => {
-                    const [item, type] = change;
-                    item.value.type = type
-                    
-                })
-                break;
-            }
+                // printBoard(board, 'corners', changes)
+                if (this.verifyBoard(board, size, changes)) {
+                    changes.forEach((change, key) => {
+                        const [item, type] = change;
+                        item.value.type = type
+                        
+                    })
+                    break;
+                } else {
+                    // printBoard(board, 'corners', changes)
+                    console.log("Invalid board")
+                    continue
+                }
+            }            
             const current = currentDamaged.keys().next().value;
             const [row, col] = current.split(",")
             const currentItem = board.get(row, col)
 
             // printBoard(board, 'corners', changes)
-            console.time("createGraph");
-            const graph = this.createGraph(board, changes)
-            console.timeEnd("createGraph");
-            //print(graph)
 
             console.log(`nDamaged => ${currentDamaged.size}`)
 
             
-            console.time("shortestPath");
-            let valid = true;
-            // //Check if all damaged can reach the starting point
-            // for (const node of currentDamaged) {
-                try {
-                    shortestPath(graph, start.key(), currentDamaged.keys().next().value)
-                } catch(error) {
-                    if (error.message != "No path found") {
-                        throw error;
-                    }
-                    // => Invalid option
-                    valid = false;
-                }
-            // } 
-            console.timeEnd("shortestPath");           
-            if (!valid) {
-                continue;
-            }
-
             const canConnect = (item, direction) => {
                 if (!item) {
                     return false;
@@ -425,73 +439,22 @@ export class Solution9 extends Solution {
                 newChanges.set(current, [currentItem, type])
                 const newDamaged = new Set(currentDamaged)
                 newDamaged.delete(current)
+                //VerifyLoop can identify the solution as a loop, 
+                // so we let the verifyBoard that happens on the next iteration when we have
+                // solution candidates
+                if (newDamaged.size > 0) { 
+                    if (!this.verifyLoop(currentItem, type, newChanges)) {
+                        console.log("loop detected")
+                        // printBoard(board, 'corners', newChanges)
+                        return false;
+                    }
+                }
                 options.unshift([newChanges, newDamaged])
+                
             })            
             
         }        
-
-        // const move = (gridItem, direction) => {
-        //     switch (gridItem.value.type) {
-        //         case 'F': return direction == "left" ? ["bottom", gridItem.neighbours.bottom] :  ["right", gridItem.neighbours.right];
-        //         case '7': return direction == "top" ? ["left", gridItem.neighbours.left] : ["bottom", gridItem.neighbours.bottom];
-        //         case 'L': return direction == "bottom" ? ["right", gridItem.neighbours.right] : ["top", gridItem.neighbours.top];
-        //         case 'J': return direction == "right" ? ["top", gridItem.neighbours.top] : ["left", gridItem.neighbours.left];
-        //         case '-': return [direction, gridItem.neighbours[direction]];
-        //         case '|': return [direction, gridItem.neighbours[direction]];
-        //     }
-        // }
-        // const visited = (item, prevPositions) => {
-        //     return prevPositions.includes(item.key())
-        // }        
-        // let options = [[start.neighbours.right, [start.key()], "right", []]];
-        // let counter = 0;
-        // while (options.length > 0) {
-        //     counter++;
-        //     const [current, prev, direction, changes] = options.shift();
-        //     // if (counter % 25000 == 0) {
-        //     //     printBoard(board, 'corners', changes, current);
-        //     // }
-        //     printBoard(board, 'corners', changes, current);
-        //     if (current.samePos(start)) {
-        //         if (changes.length == nDamaged) {
-        //             changes.forEach(change => {
-        //                 const [item, type] = change;
-        //                 item.value.type = type;
-        //             })
-        //             break;
-        //         } else {
-        //             continue;
-        //         }
-        //     }
-        //     if (!isDamaged(current.value)) {
-        //         const [newDirection, newPosition] = move(current, direction);
-        //         const newPrev = Array.from(prev)
-        //         newPrev.push(current.key());
-        //         options.push([newPosition, newPrev, newDirection, changes]);
-        //         continue;
-        //     }             
-        //     const newOption = (newDirection, newPosition) => {
-        //         const newChanges = Array.from(changes);
-        //         newChanges.push([current, current.value.connect(Neighbours.oposite(direction), newDirection)])
-        //         const newPrev = Array.from(prev)
-        //         newPrev.push(current.key());
-        //         return [newPosition, newPrev, newDirection, newChanges]
-        //     }
-        //     const canConnect = current.neighbours.filter((item, d) => item.value.canConnect(d) && !visited(item, prev));
-        //     if (canConnect.size() == 1) {
-        //         const newDirection = canConnect.available()[0];
-        //         const newPosition = canConnect[newDirection];
-        //         options.push(newOption(newDirection, newPosition));
-        //         continue;
-        //     }
-        //     const newOptions = [];
-        //     current.neighbours.filter((item) => isDamaged(item.value) && !visited(item, prev)).forEach((newPosition, newDirection) => {
-        //         if (newPosition != undefined) {
-        //             newOptions.push(newOption(newDirection, newPosition));
-        //         }                
-        //     })
-        //     options.push(...newOptions)
-        // }
+        
         let printingTime = BigInt(0);
         board.traverse((item) => {
             printingTime += item.value.printingTime(item.row, item.col);
