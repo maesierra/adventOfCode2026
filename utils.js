@@ -6,14 +6,19 @@ export function arrayRange(start, stop, step = 1)  {
 }
 
 export class Neighbours {
-    constructor() {
+    /**
+     * 
+     * @param {GridItem} item 
+     */
+    constructor(item=undefined) {
         this.left = undefined;
         this.right = undefined;
         this.top = undefined;
         this.bottom = undefined;
+        this.item = item
     }
     filter(callback) {
-        const mapped = new Neighbours();
+        const mapped = new Neighbours(this.item);
         ["left", "right", "top", "bottom"].forEach(direction => {
             const gridItem = this[direction];
             if (gridItem != undefined && callback(gridItem, direction)) {
@@ -74,7 +79,7 @@ export class GridItem {
         this.value = value;
         this.row = row;
         this.col = col;
-        this.neighbours = new Neighbours();
+        this.neighbours = new Neighbours(this);
         this.grid = undefined;
     }
     map(callback) {
@@ -104,6 +109,10 @@ export class GridItem {
             this.isBottomBorder()  || 
             this.isRightBorder());
 
+    }
+
+    manhatanDistance(other) {
+        return Math.abs(this.row - other.row) + Math.abs(this.col - other.col)
     }
 
     isRightBorder() {

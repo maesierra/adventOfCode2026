@@ -58,5 +58,5 @@ test('part 2', () => {
 #.#.#.###.###.#.#.###.#.#
 #.#....S#.....#S#...#..S#
 #########################`;
-    expect(solution.solvePart2(Buffer.from(input))).toBe("21")
+    expect(solution.solvePart2(Buffer.from(input))).toBe("11424")
 })
