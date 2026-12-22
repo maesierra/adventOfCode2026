@@ -1,5 +1,4 @@
 import {Solution} from './solution.js';
-import TinyQueue from 'tinyqueue'
 
 class Instruction {
     constructor(text, op, value, condition=undefined, conditionValue=undefined, invert = false) {
@@ -11,13 +10,16 @@ class Instruction {
         this.invert = invert;
     }
 
-    apply(value) {
-        return (this.op == "+" ? value + this.value : value - this.value) * (this.invert ? -1 : 1);
+    apply(acc) {
+        return (this.op == "+" ? acc + this.value : acc - this.value) * (this.invert ? -1 : 1);
     }
 
-    applyInverted(value) {
-        value = value * (this.invert ? -1 : 1)
-        return (this.op == "-" ? value + this.value : value - this.value);
+    reverse(result) {
+        if (this.op == "-") {
+            return this.invert ? this.value - result : result + this.value
+        } else {
+            return result - this.value;
+        }
     }
 
     checkCondition(value) {
@@ -30,6 +32,8 @@ class Instruction {
         return true;
     }
 }
+
+
 export class Solution11 extends Solution {
      
     parseInstructions(input) {
@@ -79,53 +83,92 @@ export class Solution11 extends Solution {
      * @returns string
      */       
     solvePart2(input, data={}) {
-        let instructions = this.parseInstructions(input).toReversed();
-        let found = [];
-        let enableLog = true;
-        const options = new TinyQueue([], (a, b) => {
-            const [acc1, idx1] = a;
-            const [acc2, idx2] = b;
-            if (idx1 != idx2) {
-                return idx2 - idx1;
-            } else {
-                return acc1 - acc2;
-            }            
-        })
-        let counter = 0;
-        options.push([2026, 0, []]);
-        while (options.length > 0) {
-            counter++;
-            if (counter % 1000 ==0)  {
-                console.log(`${options.length} ${options.peek()[1]}`)
+        const instructions = this.parseInstructions(input).toReversed();
+        let ranges = [[2026, 2026]];
+        instructions.forEach(/** @param {Instruction} instruction */ (instruction, pos) => {
+            //  console.log(`Instruction ${pos} ${instruction.text} / ${instructions.length} ${ranges.length}`)
+            // console.log(ranges.toSorted((a, b) => a[0] - b[0]).map(r => `[${r[0]},${r[1]}]`).join(", "))
+           let reversed = ranges.map(r => [instruction.reverse(r[0]), instruction.reverse(r[1])].toSorted((a, b) => a - b))
+            if (!instruction.condition) {
+                ranges = reversed;
+                return;
             }
-            const [acc, idx, log] = options.pop();
-            if (idx == instructions.length)  {
-                if (enableLog) {
-                    console.log(log.toReversed());
-                }
-                found.push(acc);
-                console.log(`Found ${acc}`)
-                continue;
-            }
-            const instruction = instructions[idx];
-            const newAcc = instruction.applyInverted(acc);
-            if (instruction.condition && !instruction.checkCondition(acc)) {
-                const newLog = enableLog ? Array.from(log) : log;
-                if (enableLog) {
-                    newLog.push(`${instructions[idx].text} => ${acc} [${acc} - skipped]`)
-                }
-                options.push([acc, idx + 1, newLog]);
-            }
-            if (instruction.checkCondition(newAcc)) {
-                const newLog = enableLog ? Array.from(log) : log;
-                if (enableLog) {
-                    newLog.push(`${instructions[idx].text} => ${acc} [${newAcc}]`)
-                }
-                options.push([newAcc, idx + 1, newLog]);
-            }            
+            /**
+             * 
+             * @param {Instruction} i 
+             * @param {array} ranges 
+             * @param {boolean} negate 
+             */
+            const applyCondition = (i, ranges, negate=false) => {
+                return ranges.reduce((res, r) => {
+                    let startPass = i.checkCondition(r[0])
+                    let endPass = i.checkCondition(r[1])
+                    if (negate) {
+                        startPass = !startPass
+                        endPass = !endPass
+                    }
+                    if (startPass && endPass) {
+                        res.push(r)
+                        return res
+                    } 
+                    if (!startPass && !endPass) {
+                        return res
+                    }
+                        
+                    const lessThan = i.condition == '<' && !negate 
+                    const lessThanOrEqual = i.condition == '>' && negate
+                    const greaterThan = i.condition == '>' && !negate
+                    const greaterThanOrEqual = i.condition == '<' && negate
 
-        }
-        return found.length.toString();
+                    if (lessThan && startPass) {
+                        res.push([r[0], i.conditionValue - 1])
+                    } else if (lessThanOrEqual && startPass) {
+                        res.push([r[0], i.conditionValue])
+                    } else if (greaterThan && endPass) {
+                        res.push([i.conditionValue + 1, r[1]])
+                    } else if (greaterThanOrEqual && endPass) {
+                        res.push([i.conditionValue, r[1]])
+                    }
+                    return res
+                }, [])
+            }
+
+            //True branch of the conditions, filter out the values that do not meet the condition
+            const ifCondition = applyCondition(instruction, reversed)
+            //False branch, filter out the values that meet the condition
+            const ifNotCondition = applyCondition(instruction, ranges, true)
+
+            //Combine intervals
+            ranges = ifCondition.concat(ifNotCondition).toSorted((a, b) => a[0] - b[0])
+            let changed = false
+            do {
+                changed = false
+                const combined = [];
+                for (let i = 0; i < ranges.length; i++) {
+                    if (i == ranges.length - 1) {
+                        combined.push(ranges[i])
+                        continue;
+                    }
+                    const r1 = ranges[i];
+                    const r2 = ranges[i + 1];
+                    if (r1[1] == r2[0] -1) {
+                        //Adjacent intervals
+                        combined.push([r1[0], r2[1]])
+                        changed = true
+                        i++
+                    } else if (r1[1] >= r2[0] && r1[1] <= r2[1]) {
+                        //overlapping intervals
+                        combined.push([r1[0], r2[1]])
+                        changed = true
+                        i++
+                    } else {
+                        combined.push(r1);
+                    }
+                }
+                ranges = combined
+            } while (changed)
+        })
+        return ranges.reduce((s, r) => s + (r[1] - r[0] + 1), 0).toString();
     }
 }
 

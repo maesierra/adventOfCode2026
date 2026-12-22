@@ -2,3 +2,5 @@ input/*
 .vitest/
 node_modules
 node_modules/
+others/*
+out.txt
