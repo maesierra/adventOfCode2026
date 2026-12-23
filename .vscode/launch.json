@@ -25,7 +25,7 @@
             "request": "launch",
             "name": "Debug day (part 2)",
             "program": "${workspaceFolder}/index.js",
-            "args": ["--day", "7", "--part", "2"],
+            "args": ["--day", "11", "--part", "2"],
             "console": "integratedTerminal",
             "skipFiles": [
                 "<node_internals>/**"
